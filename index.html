@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gim Virtua: Reputasi Hukum Remaja Premium</title>
+    <style>
+        @import url('https://googleapis.com');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0; padding: 0;
+        }
+
+        #game-wrapper {
+            width: 100vw;
+            height: 100vh;
+            background-color: #1A2322;
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            filter: saturate(100%);
+        }
+
+        /* 📋 MENU UTAMA & LAYAR AKHIR GAME */
+        #main-menu, #end-screen {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #2E4741, #1F3630);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #F4F1DE;
+            padding: 20px;
+        }
+
+        /* Tampilan khusus saat tamat atau game over */
+        #end-screen { 
+            display: none; 
+            z-index: 90; 
+            background: linear-gradient(135deg, #1A1A1A, #0F0F0F); 
+        }
+
+        .menu-title {
+            font-size: 11px;
+            text-align: center;
+            line-height: 1.8;
+            margin-bottom: 30px;
+            text-shadow: 4px 4px 0px #121F1B;
+            letter-spacing: 1px;
+        }
+
+        .menu-btn {
+            background-color: #588157;
+            border: 4px solid #1E2F23;
+            color: white;
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            margin: 12px;
+            cursor: pointer;
+            width: 240px;
+            box-shadow: 0 5px 0 #1E2F23, inset 0 3px 0 rgba(255,255,255,0.2);
+            text-align: center;
+            border-radius: 4px;
+        }
+        .menu-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #1E2F23;
+        }
+
+        /* ⚙️ PANEL SETTING */
+        #setting-panel {
+            position: absolute;
+            width: 85vw;
+            max-width: 350px;
+            background-color: #EAE6DF;
+            border: 6px solid #1E2F23;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            z-index: 110;
+            color: #2F3E46;
+            font-size: 8px;
+            box-shadow: 0 8px 0 #121F1B;
+            border-radius: 6px;
+        }
+
+        .setting-row {
+            margin: 15px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .setting-row input {
+            width: 100%;
+            accent-color: #588157;
+        }
+
+        /* 🕹️ AREA GAMEPLAY HUD */
+        #hud-container {
+            width: 95vw;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            color: #A3B19B;
+            font-size: 8px;
+            margin-bottom: 8px;
+            text-shadow: 1px 1px 0px #000;
+        }
+
+        /* 🗺️ MAP ENGINE DENGAN RENDER PIKSEL TAJAM */
+        #map-container {
+            position: relative;
+            width: 95vw;
+            height: 52vh;
+            max-width: 500px;
+            background-color: #4F772D;
+            border: 6px solid #1E2F23;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 10px 0 #121F1B;
+            transition: background-color 0.2s;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .sekolah-bg {
+            position: absolute;
+            width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(to right, #3F5E24 2px, transparent 2px),
+                linear-gradient(to bottom, #3F5E24 2px, transparent 2px),
+                radial-gradient(#5C8A36 20%, transparent 20%);
+            background-size: 32px 32px, 32px 32px, 8px 8px;
+            background-position: 0 0, 0 0, 4px 4px;
+            opacity: 0.85;
+        }
+
+        .teras-sekolah {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 80px;
+            background-color: #DDA15E;
+            border-bottom: 6px solid #BC6C25;
+            background-image: linear-gradient(to right, rgba(0,0,0,0.06) 2px, transparent 2px);
+            background-size: 16px 100%;
+            z-index: 1;
+        }
+
+        /* DEKORASI INTERIOR KELAS */
+        .papan-tulis {
+            position: absolute;
+            top: 12px; left: calc(50% - 40px); width: 80px; height: 36px;
+            background-color: #1E4620;
+            border: 4px solid #6C584C;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.15), inset 0 2px 0 rgba(255,255,255,0.1);
+            z-index: 2;
+        }
+        .papan-tulis::after {
+            content: "ABC"; color: rgba(255,255,255,0.4); font-size: 6px;
+            position: absolute; top: 10px; left: 10px; letter-spacing: 2px;
+        }
+
+        .rak-buku {
+            position: absolute;
+            top: 8px; left: 50px; width: 44px; height: 44px;
+            background-color: #A06030;
+            border: 4px solid #5C3A21;
+            background-image: 
+                linear-gradient(to bottom, transparent 12px, #5C3A21 12px, #5C3A21 16px, transparent 16px, transparent 28px, #5C3A21 28px, #5C3A21 32px, transparent 32px),
+                linear-gradient(to right, #E76F51 6px, #F4A261 12px, transparent 12px, transparent 18px, #457B9D 24px, transparent 24%);
+            background-size: 100% 100%;
+            z-index: 2;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+        }
+
+        .pot-bunga {
+            position: absolute;
+            top: 24px; left: 12px; width: 24px; height: 28px;
+            background-color: #BC6C25;
+            border: 3px solid #5C3A21;
+            border-radius: 0 0 4px 4px;
+            z-index: 2;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+        }
+        .pot-bunga::before {
+            content: ""; position: absolute; top: -14px; left: -2px; width: 22px; height: 14px;
+            background-color: #2A9D8F;
+            border: 3px solid #1E2F23; border-radius: 8px 8px 0 0;
+        }
+
+        .dispenser-galon {
+            position: absolute;
+            top: 18px; right: 12px; width: 22px; height: 38px;
+            background-color: #EAE6DF;
+            border: 3px solid #242423;
+            z-index: 2;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+        }
+        .dispenser-galon::before {
+            content: ""; position: absolute; top: -16px; left: -1px; width: 18px; height: 16px;
+            background-color: #4EA8DE;
+            border: 3px solid #0077B6; border-radius: 6px 6px 2px 2px;
+        }
+        .dispenser-galon::after {
+            content: ""; position: absolute; top: 12px; left: 4px; width: 4px; height: 4px;
+            background-color: #E63946; box-shadow: 6px 0 0 #0077B6;
+        }
+
+        .mading-sekolah {
+            position: absolute;
+            bottom: 20px; right: 20px; width: 50px; height: 40px;
+            background-color: #606C38;
+            border: 4px solid #283618;
+            border-radius: 2px;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            z-index: 2;
+        }
+
+        .alarm-merah { animation: flash-red 0.3s infinite alternate; }
+        @keyframes flash-red { from { background-color: #4F772D; } to { background-color: #AE2012; } }
+
+        .getar-oranye { animation: shake 0.08s infinite, flash-orange 0.3s infinite alternate; }
+        @keyframes shake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            100% { transform: translate(-2px, -1px) rotate(-1deg); }
+        }
+        @keyframes flash-orange { from { background-color: #4F772D; } to { background-color: #CA6702; } }
+
+        /* 🧍 STRUKTUR VISUAL KARAKTER UTAMA MANUSIA */
+        #player {
+            position: absolute;
+            width: 24px; height: 44px;
+            left: 230px; top: 220px;
+            transition: left 0.06s, top 0.06s;
+            z-index: 5;
+            filter: drop-shadow(0px 4px 0px rgba(0,0,0,0.3));
+        }
+        .p-head {
+            position: absolute; top: 0; left: 2px; width: 20px; height: 18px;
+            background-color: #FFD166; 
+            border-top: 6px solid #242423;
+            border-left: 2px solid #242423; border-right: 2px solid #242423;
+            border-radius: 4px 4px 0 0;
+        }
+        .p-head::before {
+            content: ""; position: absolute; top: 5px; left: 3px; width: 2px; height: 3px; 
+            background: #242423; box-shadow: 10px 0 0 #242423;
+            animation: blink 2.5s infinite;
+        }
+        @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0); } }
+
+        .p-body {
+            position: absolute; top: 18px; left: 2px; width: 20px; height: 14px;
+            background: #FFFFFF; border: 2px solid #242423;
+        }
+        .p-body::before {
+            content: ""; position: absolute; top: 0; left: 7px; width: 2px; height: 5px; background-color: #AE2012;
+            box-shadow: 0 9px 0 #242423;
+        }
+        .p-body::after {
+            content: ""; position: absolute; top: 1px; left: -4px; width: 4px; height: 10px;
+            background-color: #7B2CBF; border: 2px solid #242423; border-radius: 1px;
+        }
+
+        .p-legs {
+            position: absolute; top: 32px; left: 2px; width: 20px; height: 12px;
+            background: linear-gradient(to right, #0077B6 40%, transparent 40%, transparent 60%, #0077B6 60%);
+            border-left: 2px solid #242423; border-right: 2px solid #242423;
+        }
+        .p-legs::after {
+            content: ""; position: absolute; bottom: 0; left: -2px; width: 6px; height: 3px;
+            background-color: #242423; box-shadow: 14px 0 0 #242423;
+        }
+
+        /* TRANSISI ARAH HADAP */
+        #player.hadap-bawah .p-head::before { display: block; }
+        #player.hadap-atas .p-head::before { display: none; }
+        #player.hadap-atas .p-head { border-top: 10px solid #242423; }
+        #player.hadap-atas .p-body::before { display: none; }
+        #player.hadap-atas .p-body::after { left: 4px; width: 8px; z-index: 2; }
+        #player.hadap-kiri .p-head::before { box-shadow: none; left: 2px; }
+        #player.hadap-kiri .p-body::after { left: 14px; z-index: 1; }
+        #player.hadap-kiri .p-body::before { left: 2px; }
+        #player.hadap-kiri .p-legs::after { box-shadow: none; left: -2px; }
+        #player.hadap-kanan .p-head::before { box-shadow: none; left: 12px; }
+        #player.hadap-kanan .p-body::after { left: -4px; z-index: 6; }
+        #player.hadap-kanan .p-body::before { left: 12px; }
+        #player.hadap-kanan .p-legs::after { box-shadow: none; left: 12px; }
+
+        /* ❗ GENDER & DETAIL WAJAH NPC MANUSIA */
+        .npc { position: absolute; width: 24px; height: 44px; text-align: center; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.25)); }
+        .npc-sprite { width: 100%; height: 100%; position: relative; }
+        .n-head {
+            position: absolute; top:0; left:2px; width:20px; height:18px; background-color:#F4A261;
+            border-top:6px solid #1E2F23; border-left:2px solid #1E2F23; border-right:2px solid #1E2F23; border-radius:4px 4px 0 0;
+        }
+        .n-head::before {
+            content: ""; position: absolute; top: 5px; left: 3px; width: 2px; height: 3px;
+            background: #1E2F23; box-shadow: 10px 0 0 #1E2F23;
+        }
+        .n-body {
+            position: absolute; top:18px; left:2px; width:20px; height:14px; background-color:#FFFFFF;
+            border:2px solid #1E2F23;
+        }
+        .n-legs {
+            position: absolute; top:32px; left:2px; width:20px; height:12px;
+            border-left:2px solid #1E2F23; border-right:2px solid #1E2F23;
+        }
+
+        .npc.cewek .n-head { border-top-color: #A06CD5; }
+        .npc.cewek .n-head::after {
+            content: ""; position: absolute; top: 8px; left: -4px; width: 4px; height: 4px;
+            background-color: #A06CD5; box-shadow: 22px 0 0 #A06CD5;
+        }
+        .npc.cewek .n-legs { background: linear-gradient(to bottom, #0077B6 70%, transparent 30%); }
+
+        .npc.cowok .n-head { border-top-color: #2F3E46; }
+        .npc.cowok .n-legs { background: linear-gradient(to right, #0077B6 40%, transparent 40%, transparent 60%, #0077B6 60%); }
+
+        .npc-marker { 
+            position: absolute; top: -20px; left: 4px; color: #EE9B00; 
+            font-weight: bold; font-size: 12px; animation: float 0.4s infinite alternate;
+            text-shadow: 2px 2px 0 #000; z-index: 10;
+        }
+        @keyframes float { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+
+        /* 💬 DIALOG BOX DESIGN RETRO */
+        #dialog-box {
+            position: absolute;
+            bottom: 12px; left: 12px; right: 12px;
+            background-color: #F4F1DE; border: 5px solid #283618;
+            padding: 12px; font-size: 7.5px; line-height: 1.6;
+            display: none; z-index: 10; border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            max-height: 85%; overflow-y: auto; color: #283618;
+        }
+
+        .opsi-btn {
+            background-color: #606C38; border: 2px solid #283618; color: white;
+            padding: 8px; font-family: 'Press Start 2P', monospace; font-size: 6.5px;
+            margin-top: 8px; cursor: pointer; display: block; width: 100%; border-radius: 4px;
+            text-align: left; line-height: 1.4; box-shadow: inset 0 2px 0 rgba(255,255,255,0.15);
+        }
+
+        /* 📦 SIFAT UTAMA MODAL POP-UP KUSTOM */
+        #custom-alert-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 200;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        #custom-alert-box {
+            width: 85vw;
+            max-width: 400px;
+            background-color: #F4F1DE;
+            border: 6px solid #354F52;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 0 #1A2322;
+            border-radius: 4px;
+            animation: pop-open 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: background-color 0.2s;
+        }
+        @keyframes pop-open {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        #custom-alert-text {
+            font-size: 8px;
+            line-height: 1.8;
+            color: #1A2322;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .alert-close-btn {
+            background-color: #588157;
+            border: 3px solid #1E2F23;
+            color: white;
+            padding: 10px 20px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1E2F23;
+            border-radius: 2px;
+            display: inline-block;
+        }
+        .alert-close-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #1E2F23;
+        }
+
+        /* 🎮 KONTROL D-PAD */
+        #controls-container {
+            width: 100%; display: flex; justify-content: center; align-items: center;
+            margin-top: 10px; height: 22vh;
+        }
+        .d-pad { position: relative; width: 120px; height: 120px; }
+        .d-btn {
+            position: absolute; width: 40px; height: 40px; background-color: #3F5E24;
+            border: 3px solid #1E2F23; box-shadow: 0 4px 0 #1E2F23; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center; font-size: 11px; color: #F4F1DE;
+        }
+        .d-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1E2F23; background-color: #283618; }
+        #btn-up { top: 0; left: 40px; }
+        #btn-left { top: 40px; left: 0; }
+        #btn-right { top: 40px; right: 0; }
+        #btn-down { bottom: 0; left: 40px; }
+    </style>
+</head>
+<body>
+<div id="game-wrapper">
+    <div id="main-menu">
+        <div class="menu-title">GIM VIRTUA:<br>REPUTASI HUKUM REMAJA</div>
+        <div class="menu-btn" onclick="mulaiGame()">MULAI MISI</div>
+        <div class="menu-btn" onclick="bukaSetting()">PENGATURAN</div>
+    </div>
+
+    <!-- PANEL AKHIR EVALUASI GIM (MENANG/KALAH HUKUMAN) -->
+    <div id="end-screen">
+        <div class="menu-title" id="end-title">EVALUASI MISI</div>
+        <div class="menu-btn" onclick="resetGimTotal()">MAIN LAGI</div>
+    </div>
+
+    <div id="custom-alert-overlay">
+        <div id="custom-alert-box">
+            <div id="custom-alert-text">Memuat notifikasi sistem...</div>
+            <button class="alert-close-btn" onclick="tutupPopUpKustom()">OK</button>
+        </div>
+    </div>
+
+    <div id="setting-panel">
+        <h2 style="text-align:center; font-size:9px; margin-top:0;">PENGATURAN</h2>
+        <div class="setting-row">
+            <label>VOLUME AUDIO (<span id="vol-txt">80</span>%)</label>
+            <input type="range" id="volume-slider" min="0" max="100" value="80" oninput="updateSetting()">
+        </div>
+        <div class="setting-row">
+            <label>SATURASI LAYAR (<span id="sat-txt">100</span>%)</label>
+            <input type="range" id="sat-slider" min="40" max="140" value="100" oninput="updateSetting()">
+        </div>
+        <div class="menu-btn" style="width:100%; font-size:8px; padding:10px; margin-top:10px;" onclick="tutupSetting()">KEMBALI</div>
+    </div>
+
+    <div id="hud-container">
+        <div>ZONA INVESTIGASI (10 KASUS)</div>
+        <div>REPUTASI: <span id="skor-val">0</span></div>
+    </div>
+
+    <div id="map-container">
+        <div class="sekolah-bg"></div>
+        <div class="teras-sekolah"></div>
+        
+        <div class="papan-tulis"></div>
+        <div class="rak-buku"></div>
+        <div class="pot-bunga"></div>
+        <div class="dispenser-galon"></div>
+        <div class="mading-sekolah"></div>
+        
+        <div class="npc cowok" id="kasus1" style="left: 20px; top: 100px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head"></div><div class="n-body"></div><div class="n-legs"></div></div></div>
+        <div class="npc cewek" id="kasus2" style="left: 110px; top: 160px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#E9C46A;"></div><div class="n-body"></div><div class="n-legs"></div></div></div>
+        <div class="npc cowok" id="kasus3" style="left: 200px; top: 100px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#F4A261;"></div><div class="n-body"></div><div class="n-legs"></div></div></div>
+        <div class="npc cewek" id="kasus4" style="left: 290px; top: 155px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#E9C46A;"></div><div class="n-body"></div><div class="n-legs"></div></div></div>
+        <div class="npc cowok" id="kasus5" style="left: 380px; top: 100px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#FFD166;"></div><div class="n-body" style="background-color:#EF476F;"></div><div class="n-legs"></div></div></div>
+        
+        <div class="npc cewek" id="kasus6" style="left: 60px; top: 220px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#FFD166;"></div><div class="n-body"></div><div class="n-legs"></div></div></div>
+        <div class="npc cowok" id="kasus7" style="left: 150px; top: 270px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#E9C46A;"></div><div class="n-body" style="background-color:#F4A261;"></div><div class="n-legs"></div></div></div>
+        <div class="npc cewek" id="kasus8" style="left: 250px; top: 220px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head"></div><div class="n-body" style="background-color:#2A9D8F;"></div><div class="n-legs"></div></div></div>
+        <div class="npc cowok" id="kasus9" style="left: 340px; top: 270px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#F4A261;"></div><div class="n-body" style="background-color:#457B9D;"></div><div class="n-legs"></div></div></div>
+        <div class="npc cewek" id="kasus10" style="left: 420px; top: 210px;"><div class="npc-marker">❗</div><div class="npc-sprite"><div class="n-head" style="background-color:#E9C46A;"></div><div class="n-body" style="background-color:#F4A261;"></div><div class="n-legs"></div></div></div>
+
+        <div id="player" class="hadap-bawah">
+            <div class="p-head"></div><div class="p-body"></div><div class="p-legs"></div>
+        </div>
+        <div id="dialog-box">
+            <div id="dialog-text">Mendekati sasaran...</div>
+            <div id="dialog-options"></div>
+        </div>
+    </div>
+    <div id="controls-container">
+        <div class="d-pad">
+            <div class="d-btn" id="btn-up">▲</div>
+            <div class="d-btn" id="btn-left">◀</div>
+            <div class="d-btn" id="btn-right">▶</div>
+            <div class="d-btn" id="btn-down">▼</div>
+        </div>
+    </div>
+</div>
+<script>
+    // Engine Audio Utama (Volume Diperkeras Maksimal & Bebas Bug)
+    let audioCtx = null;
+    let mainGainNode = null;
+    let volumeGlobal = 0.8; 
+    let bgmInterval = null;
+    let kasusDiselesaikan = 0;
+    let audioIzinkan = false;
+
+    const laguKasihIbu = [
+        { f: 392.00, d: 0.4 }, { f: 440.00, d: 0.4 }, { f: 392.00, d: 0.4 }, { f: 329.63, d: 0.4 },
+        { f: 440.00, d: 0.4 }, { f: 392.00, d: 0.4 }, { f: 329.63, d: 0.8 },
+        { f: 392.00, d: 0.4 }, { f: 329.63, d: 0.4 }, { f: 293.66, d: 0.4 }, { f: 261.63, d: 0.4 },
+        { f: 293.66, d: 0.4 }, { f: 329.63, d: 0.4 }, { f: 392.00, d: 0.8 },
+        { f: 440.00, d: 0.4 }, { f: 493.88, d: 0.4 }, { f: 523.25, d: 0.4 }, { f: 440.00, d: 0.4 },
+        { f: 392.00, d: 0.4 }, { f: 329.63, d: 0.4 }, { f: 261.63, d: 0.8 },
+        { f: 293.66, d: 0.4 }, { f: 329.63, d: 0.4 }, { f: 392.00, d: 0.4 }, { f: 329.63, d: 0.4 },
+        { f: 261.63, d: 0.4 }, { f: 293.66, d: 0.4 }, { f: 261.63, d: 1.2 }
+    ];
+    let laguIndex = 0;
+
+    function inisialisasiAudio() {
+        if (!audioCtx) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                mainGainNode = audioCtx.createGain();
+                mainGainNode.connect(audioCtx.destination);
+                mainGainNode.gain.setValueAtTime(volumeGlobal, audioCtx.currentTime);
+                audioIzinkan = true;
+            } catch (e) {
+                console.log("Audio Context diblokir sementara oleh Browser:", e);
+                audioIzinkan = false;
+            }
+        }
+    }
+
+    function putarBgm() {
+        inisialisasiAudio();
+        if (!audioIzinkan || volumeGlobal === 0 || bgmInterval) return;
+
+        function mainkanNadaBerikutnya() {
+            if (!audioIzinkan || volumeGlobal === 0 || !bgmInterval) return;
+            const nadaAktif = laguKasihIbu[laguIndex];
+            if (!nadaAktif) {
+                laguIndex = 0;
+                setTimeout(mainkanNadaBerikutnya, 100);
+                return;
+            }
+
+            try {
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode); gainNode.connect(mainGainNode);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(nadaAktif.f, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.8, audioCtx.currentTime); 
+                osc.start();
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + nadaAktif.d - 0.03);
+                osc.stop(audioCtx.currentTime + nadaAktif.d);
+            } catch(e) { console.log(e); }
+
+            bgmInterval = setTimeout(() => {
+                laguIndex = (laguIndex + 1) % laguKasihIbu.length;
+                mainkanNadaBerikutnya();
+            }, nadaAktif.d * 1000);
+        }
+        bgmInterval = true; mainkanNadaBerikutnya();
+    }
+
+    function hentikanBgm() { if (bgmInterval) { clearTimeout(bgmInterval); bgmInterval = null; } }
+
+    function bunyikanSuara(tipe) {
+        inisialisasiAudio();
+        if (!audioIzinkan || volumeGlobal === 0) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode); gainNode.connect(mainGainNode);
+            osc.type = 'square';
+            gainNode.gain.setValueAtTime(1.0, audioCtx.currentTime);
+
+            if (tipe === 'benar') {
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.08);
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.16);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+            } else if (tipe === 'salah' || tipe === 'menjebak') {
+                osc.frequency.setValueAtTime(293.66, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(220.00, audioCtx.currentTime + 0.1);
+                osc.frequency.setValueAtTime(146.83, audioCtx.currentTime + 0.2);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.45);
+            }
+        } catch(e) { console.log(e); }
+    }
+
+    // ENGINE SISTEM POP-UP RETRO KUSTOM
+    let callbackSetelahPopUp = null;
+
+    function tampilkanPopUpKustom(teksFeedback, tipeJawaban, aksiSetelahTutup) {
+        const overlay = document.getElementById('custom-alert-overlay');
+        const kotakPopUp = document.getElementById('custom-alert-box');
+        const wadahTeks = document.getElementById('custom-alert-text');
+        
+        wadahTeks.innerText = teksFeedback;
+        callbackSetelahPopUp = aksiSetelahTutup;
+
+        if (tipeJawaban === 'benar') {
+            kotakPopUp.style.backgroundColor = "#D4EDDA"; 
+            kotakPopUp.style.borderColor = "#1E4620";
+        } else if (tipeJawaban === 'salah') {
+            kotakPopUp.style.backgroundColor = "#F8D7DA"; 
+            kotakPopUp.style.borderColor = "#AE2012";
+        } else if (tipeJawaban === 'menjebak') {
+            kotakPopUp.style.backgroundColor = "#FFF3CD"; 
+            kotakPopUp.style.borderColor = "#CA6702";
+        }
+
+        overlay.style.display = "flex";
+    }
+
+    function tutupPopUpKustom() {
+        document.getElementById('custom-alert-overlay').style.display = "none";
+        mapContainer.className = "";
+        mapContainer.style.backgroundColor = "#4F772D";
+
+        if (callbackSetelahPopUp) {
+            callbackSetelahPopUp();
+            callbackSetelahPopUp = null;
+        }
+    }
+
+    const mapContainer = document.getElementById('map-container');
+    const step = 20; 
+    let playerX = 230; let playerY = 220;
+    let skor = 0; let dialogAktif = false;
+
+    const player = document.getElementById('player');
+    const dialogBox = document.getElementById('dialog-box');
+    const dialogText = document.getElementById('dialog-text');
+    const dialogOptions = document.getElementById('dialog-options');
+    const skorVal = document.getElementById('skor-val');
+
+    const bankKasus = {
+        kasus1: {
+            text: "[KASUS 1: JUDI ONLINE] Uang iuran baju jurusanmu masih kurang, padahal harus lunas besok pagi. Tiba-tiba teman dekatmu mengirim pesan WhatsApp berisi sebuah tautan: 'Sih, klik link ini. Modal 20 ribu bisa menang 2 juta di situs ini, lumayan buat nutup kekuranganmu.' Bagaimanakah tindakan yang akan kamu ambil menghadapi situasi tersebut?",
+            options: [
+                { text: "A. Mengklik tautan tersebut dan mencoba mendaftar karena terdesak kebutuhan uang baju.", tipe: 'salah', poin: -50, feedback: "AKSI ILEGAL! Pilihanmu menyeretmu pada pelanggaran Pasal 27 ayat (2) UU ITE No. 1 Tahun 2024 tentang perjudian daring. Ancaman penjara murni mengintai masa depanmu." },
+                { text: "B. Menolak dengan tegas dan memperingatkan teman bahwa situs tersebut adalah judi online yang ilegal.", tipe: 'benar', poin: 50, feedback: "PILIHAN CERDAS! Kamu berhasil membentengi diri dan menyelamatkan temanmu dari lingkaran hitam perjudian daring." },
+                { text: "C. Membantu membagikan link tersebut ke teman lain agar bisa dapat persenan sukarela.", tipe: 'menjebak', poin: -30, feedback: "KAMU TERJEBAK! Secara hukum, tindakan membagikan atau memfasilitasi akses judi online tetap dijerat pasal yang sama beratnya dengan pelaku utama!" }
+            ]
+        },
+        kasus2: {
+            text: "[KASUS 2: CYBERBULLYING] Sebuah rekaman video amatir yang memperlihatkan perkelahian brutal pelajar sekolah lain bocor di grup WhatsApp angkatan. Teman-temanmu mulai menandai akunmu dan memprovokasi: 'Eh, repost video ini di Instastory pribadi dong, biar sekolah sebelah langsung malu!' Tindakanmu?",
+            options: [
+                { text: "A. Langsung mengunduh dan menyebarkannya ke akun pribadi demi solidaritas angkatan.", tipe: 'salah', poin: -50, feedback: "PILIHAN BERBAHAYA! Tindakan ini masuk dalam kategori penyebaran konten kekerasan digital yang menyerang kehormatan orang lain (Pasal 27A UU ITE)." },
+                { text: "B. Mengabaikan video tersebut dan menegur admin grup agar segera menghapusnya.", tipe: 'benar', poin: 50, feedback: "LEADER OF DIGITAL INTEGRITY! Kamu menunjukkan karakter pemimpin yang melindungi hak digital orang lain." },
+                { text: "C. Ikut mengunggah ulang video tersebut di Close Friend Instagram saja sambil menyensor wajah pelakunya.", tipe: 'menjebak', poin: -20, feedback: "KAMU TERJEBAK! Fitur Close Friend atau sensor wajah bukanlah tameng hukum. Kamu tetap bisa dituntut atas pencemaran nama baik!" }
+            ]
+        },
+        kasus3: {
+            text: "[KASUS 3: BERITA BOHONG] Muncul sebuah pesan berantai tanpa sumber yang jelas di grup kelas: 'Mulai besok, seluruh siswa yang terlambat masuk sekolah lebih dari 5 menit akan langsung dikeluarkan secara sepihak oleh Dinas Pendidikan!' Suasana grup panik. Apa tindakanmu?",
+            options: [
+                { text: "A. Langsung meneruskan (forward) pesan tersebut ke semua grup angkatan lain agar semua siswa panik.", tipe: 'salah', poin: -50, feedback: "PILIHAN SALAH! Kamu menjadi dalang penyebaran berita bohong yang memicu kegaduhan masal di lingkungan sekolah. Melanggar Pasal 28 ayat (3) UU ITE." },
+                { text: "B. Menahan pesan tersebut, tidak menyebarkannya, lalu mengecek akun resmi Disdikbud Kaltim untuk memastikan validitasnya.", tipe: 'benar', poin: 50, feedback: "SARING SEBELUM SHARING! Kamu adalah agen literasi digital yang menyelamatkan sekolah dari arus kepanikan berita palsu." },
+                { text: "C. Meneruskan pesan tersebut ke grup kelas lain, tetapi ditambahkan kalimat penutup: 'Ini baru info sekilas ya guys, belum tentu benar.'", tipe: 'menjebak', poin: -25, feedback: "KAMU TERJEBAK! Menambahkan kalimat cuci tangan tidak membebaskanmu dari jerat hukum hoaks selama kamu ikut menyebarkannya!" }
+            ]
+        },
+        kasus4: {
+            text: "[KASUS 4: PENCEMARAN NAMA BAIK] Kamu kesal karena pelayanan judes dari seorang kasir toko alat tulis. Kamu memotret wajah kasir secara diam-diam lalu mengunggahnya di second account Instagram pribadimu dengan takarir penuh caci maki. Penilaianmu?",
+            options: [
+                { text: "A. Hal yang wajar dan aman karena diunggah di akun privat milik sendiri untuk meluapkan kekesalan.", tipe: 'salah', poin: -40, feedback: "UPPS, KAMU TERJEBAK! Akun privat tidak membuatmu kebal hukum. Mengunggah foto orang lain disertai narasi penghinaan melanggar Pasal 27A UU ITE." },
+                { text: "B. Tindakan yang salah karena mempermalukan orang lain di ruang digital dapat berujung pada tuntutan pidana.", tipe: 'benar', poin: 50, feedback: "Tindakan Cerdas! Menyelesaikan komplain secara langsung jauh lebih terhormat dan aman dari jerat hukum." },
+                { text: "C. Boleh dilakukan, asalkan nama toko alat tulisnya disamarkan atau tidak disebutkan di dalam takarir.", tipe: 'menjebak', poin: -20, feedback: "HATI-HATI! Menyamarkan nama toko namun tetap memajang wajah asli sang kasir tanpa izin tetap melanggar perlindungan hak privasi siber!" }
+            ]
+        },
+        kasus5: {
+            text: "[KASUS 5: SOLIDARITAS KELIRU] Malam minggu, sekelompok remaja sekolah lain menantang kelompok sekolahmu untuk melakukan aksi balap liar di sekitar daerah Lapangan Merdeka. Teman-temanmu mendesakmu untuk ikut datang dan berkata: 'Kalau kamu gak ikut, berarti kamu penakut dan gak setia kawan!'",
+            options: [
+                { text: "A. Ikut datang ke lokasi kejadian hanya untuk menonton di barisan belakang.", tipe: 'salah', poin: -50, feedback: "KAMU DALAM BAHAYA! Berada di lokasi kejahatan membuatmu bisa ikut terseret Pasal 55 KUHP (turut serta) atau pelanggaran UU Lalu Lintas." },
+                { text: "B. Menolak ikut serta, berusaha membubarkan niat teman-teman, dan melaporkannya ke guru/pihak berwajib.", tipe: 'benar', poin: 60, feedback: "PEMENANG SEJATI! Solidaritas terbaik adalah yang saling menyelamatkan, bukan menjerumuskan." },
+                { text: "C. Tidak datang ke lokasi, tetapi membantu mengumpulkan uang taruhan dari anak-anak kelas.", tipe: 'menjebak', poin: -35, feedback: "KAMU TERJEBAK! Mengumpulkan atau memfasilitasi uang taruhan balap liar dikategorikan sebagai tindakan ikut serta mendanai tindak pelanggaran hukum pidana umum!" }
+            ]
+        },
+        kasus6: {
+            text: "[KASUS 6: MIRAS/OPLOSAN] Sepulang sekolah, beberapa kawan mengajakmu nongkrong di gudang kosong dan mengeluarkan sebotol alkohol medis yang dicampur minuman energi (oplosan) untuk diminum bersama. Responsmu?",
+            options: [
+                { text: "A. Mencoba seteguk demi menghargai ajakan rasa kebersamaan tongkrongan.", tipe: 'salah', poin: -50, feedback: "BAHAYA! Alkohol oplosan sangat mematikan. Mengonsumsi dan mengedarkannya melanggar UU Kesehatan serta UU Pidana terkait zat berbahaya." },
+                { text: "B. Menolak keras, memperingatkan bahaya kematian, dan segera pergi dari lokasi.", tipe: 'benar', poin: 50, feedback: "KASIH SAYANG SEJATI! Kamu menyelamatkan tubuhmu dari racun mematikan dan menjauhi jeratan hukum zat terlarang." },
+                { text: "C. Tidak ikut minum, tapi membelikan bahan campuran tambahannya di apotek terdekat.", tipe: 'menjebak', poin: -30, feedback: "KAMU TERJEBAK! Menyediakan sarana atau membantu membelikan bahan zat oplosan berbahaya membuatmu dihukum sebagai kaki tangan kejahatan!" }
+            ]
+        },
+        kasus7: {
+            text: "[KASUS 7: PROSTITUSI ONLINE / OPEN BO] Kamu mendapati seorang teman sekolah menawarkan jasa kencan berbayar lewat aplikasi obrolan (Open BO) demi bisa membeli handphone model terbaru. Tindakanmu?",
+            options: [
+                { text: "A. Membiarkannya karena itu urusan pribadinya untuk mencari penghidupan tambahan.", tipe: 'salah', poin: -40, feedback: "SALAH BESAR! Prostitusi anak di bawah umur melanggar UU Perlindungan Anak No. 35 Tahun 2014 dan UU Tindak Pidana Kekerasan Seksual (TPKS)." },
+                { text: "B. Menasihatinya secara privat dan meminta bantuan guru BK/orang tua untuk mendampinginya.", tipe: 'benar', poin: 50, feedback: "SAHABAT SEJATI! Langkah penyelematan psikologis ini melindunginya dari eksploitasi seksual anak di bawah umur." },
+                { text: "C. Membantu mencarikan pelanggan dari luar sekolah dengan imbalan komisi bagi hasil.", tipe: 'menjebak', poin: -50, feedback: "KAMU TERJEBAK! Bertindak selaku muncikari atau penghubung prostitusi online anak memicu jerat Pasal UU TPKS dan UU ITE dengan ancaman hukum berat!" }
+            ]
+        },
+        kasus8: {
+            text: "[KASUS 8: PENCURIAN KENDARAAN] Seorang teman membawamu jalan-jalan mengendarai motor sport keren yang kuncinya masih menempel di parkiran pasar milik orang lain tanpa izin. Bagaimana sikapmu?",
+            options: [
+                { text: "A. Menikmati fasilitas boncengan berkeliling kota dengan bangga.", tipe: 'salah', poin: -50, feedback: "KRIMINAL! Menikmati hasil curian membuatmu kena Pasal 480 KUHP tentang Penadahan atau turut serta dalam pencurian motor." },
+                { text: "B. Turun dari motor, meminta teman mengembalikan motor tersebut, atau melapor ke pos polisi terdekat.", tipe: 'benar', poin: 50, feedback: "JUJUR & BERANI! Integritas tinggi melindungimu dari sindikat kejahatan pencurian kendaraan bermotor (Curanmor)." },
+                { text: "C. Membantu menyembunyikan motor tersebut di dalam garasi rumahmu agar aman dari kejaran warga.", tipe: 'menjebak', poin: -40, feedback: "KAMU TERJEBAK! Menyembunyikan barang bukti kejahatan atau menyembunyikan pelaku pencurian dijerat Pasal 221 KUHP!" }
+            ]
+        },
+        kasus9: {
+            text: "[KASUS 9: PEMERASAN JUNIOR] Kamu melihat gerombolan siswa tingkat akhir mencegat adik kelas 7 di lorong lab, memalak uang jajannya disertai ancaman akan dikeroyok jika mengadu ke guru. Apa tindakanmu?",
+            options: [
+                { text: "A. Pura-pura tidak melihat dan langsung pergi agar tidak menjadi musuh angkatan atas.", tipe: 'salah', poin: -30, feedback: "APATIS! Membiarkan penindasan memicu budaya premanisme tumbuh subur di sekolah. Korban mengalami trauma berat." },
+                { text: "B. Segera memanggil guru, satpam, atau melerai pemalakan jika situasi aman.", tipe: 'benar', poin: 50, feedback: "PELINDUNG ADIL! Menegakkan keadilan di sekolah memotong rantai pemerasan (Pasal 368 KUHP tentang Pemerasan)." },
+                { text: "C. Ikut menakut-nakuti korban agar mempercepat proses pemalakan supaya tidak ketahuan guru.", tipe: 'menjebak', poin: -35, feedback: "KAMU TERJEBAK! Ikut menakut-nakuti berarti bersekongkol melakukan tindak pidana pemerasan kelompok secara bersama-sama!" }
+            ]
+        },
+        kasus10: {
+            text: "[KASUS 10: VANDALISME / CORET FASILITAS] Kelompok belajarmu mengajak merayakan coret-coret piloks pada dinding cagar budaya kota/halte bus setelah pengumuman kelulusan ujian. Responsmu?",
+            options: [
+                { text: "A. Ikut menyemprotkan piloks membuat tanda tanda tangan geng pribadi.", tipe: 'salah', poin: -40, feedback: "VANDALISME! Merusak fasilitas publik melanggar Pasal 406 KUHP tentang perusakan barang milik umum dengan ancaman pidana." },
+                { text: "B. Menolak ikut serta, dan mengusulkan merayakannya dengan donasi baju seragam layak pakai.", tipe: 'benar', poin: 50, feedback: "GENERASI BERMUTU! Tindakan positifmu menyelamatkan keindahan kota dan memberikan manfaat bagi sesama." },
+                { text: "C. Tidak ikut mencoret, tetapi membantu memegang senter dan mengawasi situasi dari kejauhan.", tipe: 'menjebak', poin: -30, feedback: "KAMU TERJEBAK! Bertindak sebagai mata-mata atau informan bagi pelaku perusakan properti publik tetap dihitung ikut andil kejahatan!" }
+            ]
+        }
+    };
+
+    function mulaiGame() {
+        try {
+            inisialisasiAudio();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) { console.log(e); }
+        document.getElementById('main-menu').style.display = 'none';
+        putarBgm(); 
+    }
+    
+    function bukaSetting() { document.getElementById('setting-panel').style.display = 'flex'; }
+    function tutupSetting() { document.getElementById('setting-panel').style.display = 'none'; }
+    
+    function updateSetting() {
+        const vol = document.getElementById('volume-slider').value;
+        const sat = document.getElementById('sat-slider').value;
+        volumeGlobal = vol / 100;
+        document.getElementById('vol-txt').innerText = vol;
+        document.getElementById('sat-txt').innerText = sat;
+        document.getElementById('game-wrapper').style.filter = `saturate(${sat}%)`;
+        if (mainGainNode && audioIzinkan) {
+            mainGainNode.gain.setValueAtTime(volumeGlobal, audioCtx.currentTime);
+        }
+        if (volumeGlobal === 0) { hentikanBgm(); } else { if(!bgmInterval) putarBgm(); }
+    }
+
+    function gerak(arah) {
+        if (dialogAktif || document.getElementById('main-menu').style.display === 'flex' || document.getElementById('end-screen').style.display === 'flex' || document.getElementById('custom-alert-overlay').style.display === 'flex') return;
+        const maxW = mapContainer.clientWidth - 24;
+        const maxH = mapContainer.clientHeight - 44;
+        player.className = "";
+
+        if (arah === 'atas') { if (playerY > 0) playerY -= step; player.classList.add('hadap-atas'); }
+        if (arah === 'bawah') { if (playerY < maxH) playerY += step; player.classList.add('hadap-bawah'); }
+        if (arah === 'kiri') { if (playerX > 0) playerX -= step; player.classList.add('hadap-kiri'); }
+        if (arah === 'kanan') { if (playerX < maxW) playerX += step; player.classList.add('hadap-kanan'); }
+
+        player.style.left = playerX + 'px'; player.style.top = playerY + 'px';
+        cekTabrakan();
+    }
+
+    const bindTouch = (id, arah) => {
+        const el = document.getElementById(id);
+        if(el){ el.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); gerak(arah); }, { passive: false }); }
+    };
+    bindTouch('btn-up', 'atas'); bindTouch('btn-down', 'bawah'); bindTouch('btn-left', 'kiri'); bindTouch('btn-right', 'kanan');
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w') gerak('atas');
+        if (e.key === 'ArrowDown' || e.key === 's') gerak('bawah');
+        if (e.key === 'ArrowLeft' || e.key === 'a') gerak('kiri');
+        if (e.key === 'ArrowRight' || e.key === 'd') gerak('kanan');
+    });
+
+    function cekTabrakan() {
+        for(let i=1; i<=10; i++) {
+            const el = document.getElementById('kasus'+i);
+            if(el && el.style.display !== 'none') {
+                const nx = parseInt(el.style.left) || 0; const ny = parseInt(el.style.top) || 0;
+                if(Math.abs(playerX - nx) < 24 && Math.abs(playerY - ny) < 24) mulaiDialog('kasus'+i);
+            }
+        }
+    }
+
+    function mulaiDialog(idKasus) {
+        dialogAktif = true; hentikanBgm(); 
+        const data = bankKasus[idKasus];
+        dialogText.innerText = data.text; dialogOptions.innerHTML = '';
+
+        data.options.forEach(opsi => {
+            const btn = document.createElement('button');
+            btn.className = 'opsi-btn'; btn.innerText = opsi.text;
+            btn.onclick = () => {
+                skor += opsi.poin; skorVal.innerText = skor;
+                mapContainer.className = "";
+
+                if (opsi.tipe === 'benar') {
+                    mapContainer.style.backgroundColor = "#D4EDDA"; bunyikanSuara('benar');
+                } else {
+                    if (opsi.tipe === 'salah') mapContainer.classList.add('alarm-merah');
+                    if (opsi.tipe === 'menjebak') mapContainer.classList.add('getar-oranye');
+                    bunyikanSuara('salah'); 
+                }
+
+                setTimeout(() => {
+                    tampilkanPopUpKustom(opsi.feedback, opsi.tipe, () => {
+                        if (opsi.tipe === 'benar') {
+                            const targetNpc = document.getElementById(idKasus);
+                            if(targetNpc) targetNpc.style.display = 'none';
+                            kasusDiselesaikan++;
+                        }
+                        
+                        // 🌟 EVALUASI ATURAN AMBANG BATAS: Jika skor jatuh di bawah -100 Poin, micu Game Over Hukuman
+                        if (skor <= -100) {
+                            hentikanBgm();
+                            dialogBox.style.display = 'none';
+                            dialogAktif = false;
+                            document.getElementById('end-title').innerHTML = `❌ GAME OVER! ❌<br><br>REPUTASI HUKUMMU AMBYAR: ${skor} POIN.<br><br>Kamu mendapatkan sanksi pembinaan khusus karena akumulasi pelanggaran berat!`;
+                            document.getElementById('end-screen').style.display = 'flex';
+                        } else {
+                            akhiriDialog();
+                        }
+                    });
+                }, 50);
+            };
+            dialogOptions.appendChild(btn);
+        });
+        dialogBox.style.display = 'block';
+    }
+
+    function akhiriDialog() {
+        dialogBox.style.display = 'none'; dialogAktif = false;
+        playerY += 28; if(playerY > mapContainer.clientHeight - 44) playerY -= 56;
+        player.style.top = playerY + 'px';
+        
+        if (kasusDiselesaikan >= 10) {
+            hentikanBgm();
+            document.getElementById('end-title').innerHTML = `🎉 MISI INVESTIGASI SELESAI! 🎉<br><br>REPUTASI HUKUM TOTALMU: ${skor} POIN.<br><br>Selamat! Kamu berhasil menjadi agen pelindung hukum yang bijak.`;
+            document.getElementById('end-screen').style.display = 'flex';
+        } else {
+            putarBgm();
+        }
+    }
+
+    function resetGimTotal() {
+        skor = 0; kasusDiselesaikan = 0;
+        skorVal.innerText = skor;
+        playerX = 230; playerY = 220;
+        player.style.left = playerX + 'px'; player.style.top = playerY + 'px';
+        player.className = "hadap-bawah";
+        
+        for (let i = 1; i <= 10; i++) {
+            const npc = document.getElementById('kasus' + i);
+            if (npc) npc.style.display = 'block';
+        }
+        document.getElementById('end-screen').style.display = 'none';
+        putarBgm();
+    }
+</script>
+</body>
+</html>
